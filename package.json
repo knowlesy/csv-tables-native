@@ -2,7 +2,7 @@
   "name": "csv-viewer-native",
   "displayName": "CSV Viewer Native",
   "description": "Display CSV files in a table format within VS Code",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "publisher": "knowlesy",
   "license": "MIT",
   "author": {
@@ -12,7 +12,7 @@
     "type": "git",
     "url": "https://github.com/knowlesy/csv-tables-native"
   },
-  "icon": "icon.jpg",
+  "icon": "icon.png",
   "bugs": {
     "url": "https://github.com/knowlesy/csv-tables-native/issues"
   },

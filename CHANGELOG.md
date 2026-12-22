@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The page's Content Security Policy allows only its own script and style, instead of any inline code.
 - Removed an unused message that let the page rewrite the file.
 
+### Changed
+- New icon.
+
 ## [0.0.2] - 2026-07-17
 
 ### Added
