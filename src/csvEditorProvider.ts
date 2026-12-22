@@ -188,8 +188,13 @@ export class CsvEditorProvider implements vscode.CustomTextEditorProvider {
                     const message = event.data;
                     switch (message.type) {
                         case 'update':
+                            const drawnRows = renderedRows;
                             csvData = message.data;
                             searchTable();
+                            // Redraw as many rows as before, so the scroll position holds.
+                            while (renderedRows < Math.min(drawnRows, filteredData.length)) {
+                                renderMoreRows();
+                            }
                             break;
                     }
                 });

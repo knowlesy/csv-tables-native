@@ -122,6 +122,16 @@ describe('table page', () => {
         expect(p.copy().split('\n').length).toBe(2502);
     });
 
+    it('keeps the rows already drawn when the file changes', async () => {
+        const text = 'n\n' + Array.from({ length: 2500 }, (_, i) => i).join('\n');
+        const p = await open(text);
+        p.scrollToEnd();
+        p.scrollToEnd();
+        const drawn = p.rows().length;
+        p.change(text + '\nlast');
+        expect(p.rows().length).toBeGreaterThanOrEqual(drawn);
+    });
+
     it('only allows its own script and style, and no local files', async () => {
         const { webview } = await open('a');
         const csp = /Content-Security-Policy" content="([^"]+)"/.exec(webview.html)![1];
