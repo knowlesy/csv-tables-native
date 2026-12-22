@@ -19,6 +19,9 @@ export function parseCsv(text: string): string[][] {
                 // Escaped quotes ""
                 currentField += '"';
                 i++; // skip the next quote
+            } else if (!inQuotes && currentField.trim()) {
+                // Quotes only mean something at the start of a field: 5" pipe
+                currentField += char;
             } else {
                 inQuotes = !inQuotes;
             }

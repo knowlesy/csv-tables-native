@@ -1,6 +1,5 @@
 import * as vscode from 'vscode';
-import * as fs from 'fs';
-import * as path from 'path';
+import { randomBytes } from 'crypto';
 import { parseCsv } from './utils/csvParser';
 
 export class CsvEditorProvider implements vscode.CustomTextEditorProvider {
@@ -24,9 +23,10 @@ export class CsvEditorProvider implements vscode.CustomTextEditorProvider {
     ): Promise<void> {
         webviewPanel.webview.options = {
             enableScripts: true,
+            localResourceRoots: [],
         };
 
-        webviewPanel.webview.html = this.getHtmlForWebview(webviewPanel.webview, document);
+        webviewPanel.webview.html = this.getHtmlForWebview();
 
         function updateWebview() {
             const parsedArray = parseCsv(document.getText());
@@ -46,26 +46,19 @@ export class CsvEditorProvider implements vscode.CustomTextEditorProvider {
             changeDocumentSubscription.dispose();
         });
 
-        webviewPanel.webview.onDidReceiveMessage(e => {
-            switch (e.type) {
-                case 'edit':
-                    this.updateTextDocument(document, e.text);
-                    return;
-            }
-        });
-
         updateWebview();
     }
 
-    private getHtmlForWebview(webview: vscode.Webview, document: vscode.TextDocument): string {
+    private getHtmlForWebview(): string {
+        const nonce = randomBytes(16).toString('hex');
         return `<!DOCTYPE html>
         <html lang="en">
         <head>
             <meta charset="UTF-8">
-            <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';">
+            <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}';">
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
             <title>CSV Table Viewer</title>
-            <style>
+            <style nonce="${nonce}">
                 body {
                     font-family: var(--vscode-font-family);
                     font-size: var(--vscode-font-size);
@@ -73,17 +66,21 @@ export class CsvEditorProvider implements vscode.CustomTextEditorProvider {
                     background-color: var(--vscode-editor-background);
                     margin: 0;
                     padding: 20px;
+                    box-sizing: border-box;
+                    height: 100vh;
+                    display: flex;
+                    flex-direction: column;
                 }
                 
                 .container {
-                    max-width: 100%;
-                    overflow-x: auto;
+                    flex: 1;
+                    min-height: 0;
+                    overflow: auto;
                 }
                 
                 table {
                     width: 100%;
                     border-collapse: collapse;
-                    margin: 20px 0;
                     background-color: var(--vscode-editor-background);
                 }
                 
@@ -94,8 +91,14 @@ export class CsvEditorProvider implements vscode.CustomTextEditorProvider {
                     white-space: nowrap;
                 }
                 
+                .wrap td {
+                    white-space: normal;
+                    word-break: break-word;
+                }
+                
                 th {
-                    background-color: var(--vscode-editor-lineHighlightBackground);
+                    /* The highlight colour can be see-through, and rows scroll under the header. */
+                    background: linear-gradient(var(--vscode-editor-lineHighlightBackground, transparent), var(--vscode-editor-lineHighlightBackground, transparent)), var(--vscode-editor-background);
                     font-weight: bold;
                     position: sticky;
                     top: 0;
@@ -159,24 +162,26 @@ export class CsvEditorProvider implements vscode.CustomTextEditorProvider {
             <div class="toolbar">
                 <span>CSV Table Viewer</span>
                 <input type="text" class="search-input" id="searchInput" placeholder="Search in table..." />
-                <button onclick="exportToClipboard()">Copy Table</button>
-                <button onclick="toggleWordWrap()">Toggle Word Wrap</button>
+                <button id="copyButton">Copy Table</button>
+                <button id="wrapButton">Toggle Word Wrap</button>
             </div>
             
             <div class="info" id="info">Loading...</div>
             
-            <div class="container">
+            <div class="container" id="container">
                 <table id="csvTable">
                     <thead id="tableHead"></thead>
                     <tbody id="tableBody"></tbody>
                 </table>
             </div>
 
-            <script>
+            <script nonce="${nonce}">
                 const vscode = acquireVsCodeApi();
                 let csvData = [];
                 let filteredData = [];
-                let wordWrapEnabled = false;
+                const container = document.getElementById('container');
+                const CHUNK = 500;
+                let renderedRows = 1; // the header counts as one
 
                 // Listen for messages from the extension
                 window.addEventListener('message', event => {
@@ -184,14 +189,12 @@ export class CsvEditorProvider implements vscode.CustomTextEditorProvider {
                     switch (message.type) {
                         case 'update':
                             csvData = message.data;
-                            filteredData = [...csvData];
-                            renderTable();
+                            searchTable();
                             break;
                     }
                 });
 
                 function renderTable() {
-                    const table = document.getElementById('csvTable');
                     const thead = document.getElementById('tableHead');
                     const tbody = document.getElementById('tableBody');
                     const info = document.getElementById('info');
@@ -228,7 +231,15 @@ export class CsvEditorProvider implements vscode.CustomTextEditorProvider {
 
                     // Render body
                     tbody.innerHTML = '';
-                    for (let i = 1; i < filteredData.length; i++) {
+                    renderedRows = 1;
+                    renderMoreRows();
+                }
+
+                // A large file would freeze the page if every row was added at once.
+                function renderMoreRows() {
+                    const tbody = document.getElementById('tableBody');
+                    const end = Math.min(filteredData.length, renderedRows + CHUNK);
+                    for (let i = renderedRows; i < end; i++) {
                         const row = document.createElement('tr');
                         filteredData[i].forEach(cell => {
                             const td = document.createElement('td');
@@ -238,24 +249,17 @@ export class CsvEditorProvider implements vscode.CustomTextEditorProvider {
                                 td.textContent = cell;
                             }
                             
-                            if (wordWrapEnabled) {
-                                td.style.whiteSpace = 'normal';
-                                td.style.wordBreak = 'break-word';
-                            } else {
-                                td.style.whiteSpace = 'nowrap';
-                                td.style.wordBreak = 'normal';
-                            }
-                            
                             row.appendChild(td);
                         });
                         tbody.appendChild(row);
                     }
+                    renderedRows = Math.max(renderedRows, end);
                 }
 
                 function searchTable() {
                     const searchTerm = document.getElementById('searchInput').value.toLowerCase();
                     
-                    if (!searchTerm) {
+                    if (!searchTerm || csvData.length === 0) {
                         filteredData = [...csvData];
                     } else {
                         filteredData = [csvData[0]]; // Keep header
@@ -271,23 +275,8 @@ export class CsvEditorProvider implements vscode.CustomTextEditorProvider {
                 }
 
                 function exportToClipboard() {
-                    const table = document.getElementById('csvTable');
-                    let csvContent = '';
-                    
-                    // Get header
-                    const headers = Array.from(table.querySelectorAll('th')).map(th => th.textContent);
-                    csvContent += headers.join(',') + '\\n';
-                    
-                    // Get data rows
-                    const rows = Array.from(table.querySelectorAll('tbody tr'));
-                    rows.forEach(row => {
-                        const cells = Array.from(row.querySelectorAll('td')).map(td => {
-                            let text = td.textContent;
-                            if (text === '(empty)') text = '';
-                            return text.includes(',') ? \`"\${text}"\` : text;
-                        });
-                        csvContent += cells.join(',') + '\\n';
-                    });
+                    const quote = cell => /[",\\r\\n]/.test(cell) ? '"' + cell.replace(/"/g, '""') + '"' : cell;
+                    const csvContent = filteredData.map(row => row.map(quote).join(',') + '\\n').join('');
                     
                     navigator.clipboard.writeText(csvContent).then(() => {
                         // Could show a notification here
@@ -296,24 +285,20 @@ export class CsvEditorProvider implements vscode.CustomTextEditorProvider {
                 }
 
                 function toggleWordWrap() {
-                    wordWrapEnabled = !wordWrapEnabled;
-                    renderTable();
+                    document.getElementById('csvTable').classList.toggle('wrap');
                 }
 
                 // Search functionality
                 document.getElementById('searchInput').addEventListener('input', searchTable);
+                document.getElementById('copyButton').addEventListener('click', exportToClipboard);
+                document.getElementById('wrapButton').addEventListener('click', toggleWordWrap);
+                container.addEventListener('scroll', () => {
+                    if (container.scrollTop + container.clientHeight > container.scrollHeight - 1000) {
+                        renderMoreRows();
+                    }
+                });
             </script>
         </body>
         </html>`;
-    }
-
-    private updateTextDocument(document: vscode.TextDocument, text: string) {
-        const edit = new vscode.WorkspaceEdit();
-        edit.replace(
-            document.uri,
-            new vscode.Range(0, 0, document.lineCount, 0),
-            text
-        );
-        return vscode.workspace.applyEdit(edit);
     }
 }
