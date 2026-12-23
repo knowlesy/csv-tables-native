@@ -79,4 +79,12 @@ describe('parseCsv', () => {
         ];
         expect(parseCsv(input)).toEqual(expected);
     });
+
+    it('should treat a quote inside an unquoted field as text', () => {
+        expect(parseCsv('size,note\n5" pipe,ok\n6,fine')).toEqual([
+            ['size', 'note'],
+            ['5" pipe', 'ok'],
+            ['6', 'fine']
+        ]);
+    });
 });

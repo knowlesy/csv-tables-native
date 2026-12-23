@@ -17,8 +17,14 @@ export function activate(context: vscode.ExtensionContext) {
     );
 
     // Register the command to open CSV as table
-    const openCsvTableCommand = vscode.commands.registerCommand('csvViewerNative.openCsvTable', (uri: vscode.Uri) => {
-        vscode.commands.executeCommand('vscode.openWith', uri, 'csvViewerNative.csvEditor');
+    const openCsvTableCommand = vscode.commands.registerCommand('csvViewerNative.openCsvTable', (uri?: vscode.Uri) => {
+        // The Command Palette passes no file, so use the active one.
+        const target = uri ?? vscode.window.activeTextEditor?.document.uri;
+        if (!target) {
+            vscode.window.showErrorMessage('Open a CSV file first, then run this command again.');
+            return;
+        }
+        return vscode.commands.executeCommand('vscode.openWith', target, 'csvViewerNative.csvEditor');
     });
 
     context.subscriptions.push(customEditorProviderRegistration, openCsvTableCommand);
