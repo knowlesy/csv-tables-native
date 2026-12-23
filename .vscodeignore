@@ -11,7 +11,7 @@ vsc-extension-quickstart.md
 **/*.map
 **/*.ts
 esbuild.js
-test.csv
+examples/**
 vitest.config.ts
 coverage/**
-icon.jpg
+images/**

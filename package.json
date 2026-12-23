@@ -2,7 +2,7 @@
   "name": "csv-viewer-native",
   "displayName": "CSV Viewer Native",
   "description": "Display CSV files in a table format within VS Code",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "publisher": "knowlesy",
   "license": "MIT",
   "author": {
@@ -28,12 +28,18 @@
     "vscode": "^1.74.0"
   },
   "categories": [
+    "Data Science",
     "Other"
   ],
   "activationEvents": [
     "onCustomEditor:csvViewerNative.csvEditor"
   ],
   "main": "./out/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  },
   "contributes": {
     "customEditors": [
       {
