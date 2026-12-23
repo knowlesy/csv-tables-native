@@ -44,8 +44,6 @@ jspm_packages/
 
 # VS Code specific
 .vscode/settings.json
-.vscode/tasks.json
-.vscode/launch.json
 .vscode/extensions.json
 *.code-workspace
 

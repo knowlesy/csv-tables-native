@@ -1,94 +1,42 @@
-# CSV Table Viewer Extension
+# CSV Viewer Native
 
-[![Build Status](https://github.com/knowlesy/csv-tables-native/actions/workflows/ci.yml/badge.svg)](https://github.com/knowlesy/csv-tables-native/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![VS Code Marketplace](https://img.shields.io/badge/VS_Marketplace-Extension-blue?logo=visual-studio-code)](https://marketplace.visualstudio.com/items?itemName=knowlesy.csv-viewer-native)
 
-A Visual Studio Code extension that displays CSV files in a beautiful, interactive table format.
+View CSV files as a searchable table. Read-only.
+
+![A CSV file open as a table, filtered by a search](images/csv-table.png)
 
 ## Features
 
-- **Table View**: Display CSV files in a clean, readable table format
-- **Search**: Filter table rows by searching for specific text
-- **Word Wrap**: Toggle word wrapping for better readability of long content
-- **Copy to Clipboard**: Export the filtered table data to your clipboard
-- **Hover Effects**: Row highlighting for better navigation
-- **Empty Cell Handling**: Clearly indicates empty cells
-- **Responsive Design**: Adapts to VS Code themes and window sizing
+- **Search** filters the rows as you type, across every column. Case doesn't matter.
+- **Copy Table** copies the rows you can see to the clipboard as CSV.
+- **Toggle Word Wrap** wraps long values.
+- The header row stays in view while you scroll.
+- Empty cells are marked.
+- Colours follow your VS Code theme.
+- Quoted values can contain commas, line breaks and doubled quotes.
 
-## Usage
+## Use it
 
-1. Install the extension
-2. Open any CSV file in VS Code
-3. Right-click on the CSV file in the explorer and select "Open as Table"
-4. Or use the command palette (Ctrl/Cmd + Shift + P) and search for "CSV: Open as Table"
+Right-click a `.csv` file in the Explorer and choose **Open as Table**, or run **CSV: Open as Table** from the Command Palette.
 
-## Features in Detail
+## Limits
 
-### Interactive Table
-- Sticky header row for easy column reference while scrolling
-- Row striping for better readability
-- Hover effects to highlight current row
+- Commas only: tabs and semicolons are not treated as separators.
+- Spaces at the start and end of a value are not shown or copied.
+- The whole file is read into memory, so very large files are slow to open and search.
+- You can't edit in the table.
 
-### Search Functionality
-- Type in the search box to filter rows containing your search term
-- Case-insensitive search across all columns
-- Live filtering as you type
+## Develop
 
-### Toolbar Actions
-- **Copy Table**: Copies the currently visible (filtered) table data to clipboard in CSV format
-- **Toggle Word Wrap**: Switch between wrapped and non-wrapped text in cells
+```bash
+npm install
+npm test
+```
 
-### Theme Integration
-- Automatically adapts to your current VS Code theme
-- Uses native VS Code color variables for consistent appearance
+Press **F5** to try the extension on the file in `examples`.
 
-## File Support
+## Licence
 
-Currently supports basic CSV files with:
-- Comma-separated values
-- Quoted fields, including commas, line breaks and doubled quotes inside them
-- Empty cells
-- Standard line endings
-
-## Development
-
-To work on this extension:
-
-1. Clone the repository
-2. Run `npm install` to install dependencies
-3. Run `npm run compile` to build the TypeScript
-4. Press F5 to open a new Extension Development Host window
-5. Test the extension with CSV files
-
-## Known Limitations
-
-- Commas only: tabs and semicolons are not treated as separators
-- Spaces at the start and end of a value are not shown or copied
-- The whole file is read into memory, so very large files are slow to open and search
-- No editing capabilities (view-only)
-
-## Security
-
-This extension is built with modern security best practices in mind:
-- **Strict Content Security Policy (CSP)**: The webview only runs its own script and style, each marked with a one-time nonce, and can't load any other resource.
-- **XSS Prevention**: CSV data is never directly injected into HTML. It is safely passed to the frontend via the VS Code `postMessage` API and parsed internally, eliminating Cross-Site Scripting (XSS) risks.
-- **Dependency Minimization**: The extension uses a lightweight dependency tree and is bundled using `esbuild` to reduce the attack surface.
-
-## CI/CD Pipeline
-
-This project uses GitHub Actions for continuous integration:
-- **Every push to main** triggers an automated build and test pipeline.
-- **Type Checking & Tests**: The TypeScript code is compiled and the CSV parser and the table page are tested using `vitest`. Run them with `npm test`.
-
-## License
-
-This extension is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Contributing
-
-Feel free to submit issues and enhancement requests!
-
-## Author
-
-Created by Co-Pilot - requested by PK 
+[MIT](LICENSE)
